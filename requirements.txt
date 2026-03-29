@@ -1,0 +1,14 @@
+# Core dependencies
+streamlit>=1.31.0
+pandas>=2.0.0
+openpyxl>=3.1.0
+xlsxwriter>=3.1.0
+
+# Optional: Enhanced fuzzy matching (recommended)
+rapidfuzz>=3.0.0
+
+# Optional: Voice input (browser-based speech recognition)
+streamlit-mic-recorder>=0.0.8
+
+# Additional utilities
+python-dateutil>=2.8.0

@@ -1,0 +1,5 @@
+# Minimal requirements for testing
+streamlit
+pandas
+openpyxl
+xlsxwriter
