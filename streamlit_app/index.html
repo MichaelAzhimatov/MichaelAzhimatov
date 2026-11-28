@@ -1,8 +1,14 @@
 <!-- ============================================================
      BAR INVENTORY APP
-     Version: v103
+     Version: v104
      Date: 2026-11-28
-     Notes: v103 — UI/UX Enhancements: Modern CSS system with smooth transitions,
+     Notes: v104 — Keyboard shortcuts (C count, I invoice, R reports, P products,
+            / search while counting, ? help) that only fire on the visible screen.
+            Quick Actions moved to CSS classes: 4-across on tablet/desktop, bigger
+            touch targets, fixed broken Reports border. touch-action on all controls
+            (no tap delay), prefers-reduced-motion support. console.log silenced
+            unless ?debug=1. No database or auth changes.
+     v103 — UI/UX Enhancements: Modern CSS system with smooth transitions,
             animations, better shadows & focus states. Quick Actions dashboard on
             home screen for 1-click access to common tasks (Start Count, Upload
             Invoice, Reports, Products). Improved accessibility & mobile experience.
@@ -332,11 +338,142 @@
             border-left: 4px solid var(--ui-blue);
         }
 
+        /* ============================================================
+           v104 — Mobile, Quick Actions & Keyboard Shortcuts
+        ============================================================ */
+
+        /* Remove the 300ms tap delay / double-tap zoom on every control */
+        button, a, [onclick], [role="button"], label {
+            touch-action: manipulation;
+        }
+
+        /* ── Quick Actions (moved from inline styles) ── */
+        .qa-panel { padding: 0 20px 16px; background: white; }
+        .qa-title {
+            font-size: 11px; font-weight: 700; color: #8e8e93;
+            text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px;
+        }
+        .qa-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .qa-btn {
+            position: relative;
+            border-radius: 12px; padding: 14px 12px; min-height: 84px;
+            border: 2px solid transparent; text-align: left; cursor: pointer;
+            transition: transform var(--transition-fast), box-shadow var(--transition-base);
+            font-family: inherit;
+        }
+        .qa-btn:active { transform: scale(0.97); }
+        @media (hover: hover) {
+            .qa-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        }
+        .qa-icon  { font-size: 24px; margin-bottom: 4px; line-height: 1; }
+        .qa-label { font-size: 14px; font-weight: 800; line-height: 1.2; }
+        .qa-sub   { font-size: 11px; margin-top: 2px; opacity: 0.85; }
+        .qa-green  { background: linear-gradient(135deg, var(--ui-green-bg) 0%, #BBF7D0 100%); border-color: #BBF7D0; }
+        .qa-green  .qa-label { color: var(--ui-green); } .qa-green  .qa-sub { color: #15803D; }
+        .qa-orange { background: linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 100%); border-color: #FED7AA; }
+        .qa-orange .qa-label { color: #EA580C; }         .qa-orange .qa-sub { color: #C2410C; }
+        .qa-blue   { background: linear-gradient(135deg, var(--ui-blue-bg) 0%, #DBEAFE 100%); border-color: #BFDBFE; }
+        .qa-blue   .qa-label { color: var(--ui-blue); }  .qa-blue   .qa-sub { color: #1D4ED8; }
+        .qa-purple { background: linear-gradient(135deg, #F5F3FF 0%, #EDE9FE 100%); border-color: #DDD6FE; }
+        .qa-purple .qa-label { color: #7C3AED; }         .qa-purple .qa-sub { color: #6D28D9; }
+
+        /* Tablets / desktop: one row of four */
+        @media (min-width: 640px) {
+            .qa-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+        /* Very small phones: tighten padding so labels don't wrap */
+        @media (max-width: 340px) {
+            .qa-panel { padding: 0 12px 12px; }
+            .qa-btn { padding: 12px 10px; }
+        }
+
+        /* Keyboard hint badges — only on devices with a real keyboard/mouse */
+        .kbd-hint {
+            display: none;
+            position: absolute; top: 8px; right: 8px;
+            font: 700 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+            color: #6E6E73; background: rgba(255,255,255,0.75);
+            border: 1px solid rgba(0,0,0,0.12); border-radius: 4px;
+            padding: 3px 5px; text-transform: uppercase;
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .kbd-hint { display: inline-block; }
+        }
+
+        /* Keyboard shortcuts help overlay */
+        #kbdHelpOverlay {
+            position: fixed; inset: 0; z-index: 10050;
+            background: rgba(0,0,0,0.45);
+            display: flex; align-items: center; justify-content: center; padding: 16px;
+            animation: kbdFade var(--transition-fast);
+        }
+        @keyframes kbdFade { from { opacity: 0; } to { opacity: 1; } }
+        #kbdHelpOverlay .kbd-card {
+            background: white; border-radius: 16px; box-shadow: var(--shadow-xl);
+            width: 100%; max-width: 380px; padding: 20px 22px;
+        }
+        #kbdHelpOverlay h3 { margin: 0 0 12px; font-size: 17px; font-weight: 800; color: #2d2d2d; }
+        #kbdHelpOverlay .kbd-group { font-size: 11px; font-weight: 700; color: #8e8e93;
+            text-transform: uppercase; letter-spacing: 0.06em; margin: 12px 0 6px; }
+        #kbdHelpOverlay .kbd-row { display: flex; justify-content: space-between; align-items: center;
+            padding: 6px 0; font-size: 14px; color: #2d2d2d; border-bottom: 1px solid #f2f2f4; }
+        #kbdHelpOverlay kbd {
+            font: 700 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+            background: #F5F5F7; border: 1px solid #D1D1D6; border-bottom-width: 2px;
+            border-radius: 5px; padding: 4px 7px; color: #2d2d2d; min-width: 14px; text-align: center;
+        }
+        #kbdHelpOverlay .kbd-close {
+            margin-top: 16px; width: 100%; min-height: 44px; border: none; border-radius: 10px;
+            background: #2d2d2d; color: white; font-weight: 700; font-size: 14px;
+        }
+
+        /* Respect users who turn off animations in their OS settings */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+
     </style>
 
     <!-- Supabase -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
+// ============================================================
+// v104 — DEBUG LOGGING GATE
+// console.log / console.debug / console.info are silenced in normal use so
+// the console stays clean and the app does less work. warn/error always show.
+// Turn verbose logs on with ?debug=1 in the URL (remembered), off with ?debug=0,
+// or from the console: n86Debug(true) / n86Debug(false).
+// ============================================================
+(function () {
+    var KEY = 'n86_debug';
+    var on = false;
+    try {
+        var q = new URLSearchParams(location.search).get('debug');
+        if (q === '1') localStorage.setItem(KEY, '1');
+        if (q === '0') localStorage.removeItem(KEY);
+        on = localStorage.getItem(KEY) === '1';
+    } catch (e) { /* storage blocked — stay quiet */ }
+    var orig = { log: console.log, debug: console.debug, info: console.info };
+    var noop = function () {};
+    function apply(enabled) {
+        console.log   = enabled ? orig.log   : noop;
+        console.debug = enabled ? orig.debug : noop;
+        console.info  = enabled ? orig.info  : noop;
+    }
+    apply(on);
+    window.n86Debug = function (enabled) {
+        enabled = enabled !== false;
+        try { enabled ? localStorage.setItem(KEY, '1') : localStorage.removeItem(KEY); } catch (e) {}
+        apply(enabled);
+        orig.log.call(console, '[NEVER86] debug logging ' + (enabled ? 'ON' : 'OFF'));
+    };
+})();
+
 // ============================================================
 // UTILITY: Convert size string to numeric ml
 // Called on every product write so size_ml is always in sync with size
@@ -13379,35 +13516,32 @@ async function rbDeleteReport(id) {
             </div>
 
             <!-- Quick Actions Panel -->
-            <div style="padding:0 20px 16px;background:white;">
-                <div style="font-size:11px;font-weight:700;color:#8e8e93;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:10px;">Quick Actions</div>
-                <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;">
-                    <!-- Start Count -->
-                    <button onclick="showCountSession()" style="background:linear-gradient(135deg,var(--ui-green-bg) 0%,#BBF7D0 100%);border:2px solid #BBF7D0;border-radius:12px;padding:14px 12px;cursor:pointer;transition:all var(--transition-base);text-align:left;">
-                        <div style="font-size:24px;margin-bottom:4px;">📦</div>
-                        <div style="font-size:13px;font-weight:800;color:var(--ui-green);line-height:1.2;">Start Count</div>
-                        <div style="font-size:10px;color:#15803D;margin-top:2px;opacity:0.8;">Begin inventory</div>
+            <div class="qa-panel" id="quickActionsPanel">
+                <div class="qa-title">Quick Actions</div>
+                <div class="qa-grid">
+                    <button type="button" class="qa-btn qa-green" onclick="showCountSession()" aria-keyshortcuts="C" title="Start Count (C)">
+                        <span class="kbd-hint" aria-hidden="true">C</span>
+                        <div class="qa-icon" aria-hidden="true">📦</div>
+                        <div class="qa-label">Start Count</div>
+                        <div class="qa-sub">Begin inventory</div>
                     </button>
-
-                    <!-- Upload Invoice -->
-                    <button onclick="showInvoiceManager('upload')" style="background:linear-gradient(135deg,#FFF7ED 0%,#FFEDD5 100%);border:2px solid #FED7AA;border-radius:12px;padding:14px 12px;cursor:pointer;transition:all var(--transition-base);text-align:left;">
-                        <div style="font-size:24px;margin-bottom:4px;">📄</div>
-                        <div style="font-size:13px;font-weight:800;color:#EA580C;line-height:1.2;">Upload Invoice</div>
-                        <div style="font-size:10px;color:#C2410C;margin-top:2px;opacity:0.8;">AI scan ready</div>
+                    <button type="button" class="qa-btn qa-orange" onclick="showInvoiceManager('upload')" aria-keyshortcuts="I" title="Upload Invoice (I)">
+                        <span class="kbd-hint" aria-hidden="true">I</span>
+                        <div class="qa-icon" aria-hidden="true">📄</div>
+                        <div class="qa-label">Upload Invoice</div>
+                        <div class="qa-sub">AI scan ready</div>
                     </button>
-
-                    <!-- View Reports -->
-                    <button onclick="showMyReports()" style="background:linear-gradient(135deg,var(--ui-blue-bg) 0%,#DBEAFE 100%);border:2px solid#BFDBFE;border-radius:12px;padding:14px 12px;cursor:pointer;transition:all var(--transition-base);text-align:left;">
-                        <div style="font-size:24px;margin-bottom:4px;">📊</div>
-                        <div style="font-size:13px;font-weight:800;color:var(--ui-blue);line-height:1.2;">Reports</div>
-                        <div style="font-size:10px;color:#1D4ED8;margin-top:2px;opacity:0.8;">Analytics</div>
+                    <button type="button" class="qa-btn qa-blue" onclick="showMyReports()" aria-keyshortcuts="R" title="Reports (R)">
+                        <span class="kbd-hint" aria-hidden="true">R</span>
+                        <div class="qa-icon" aria-hidden="true">📊</div>
+                        <div class="qa-label">Reports</div>
+                        <div class="qa-sub">Analytics</div>
                     </button>
-
-                    <!-- Products -->
-                    <button onclick="showInventoryManager()" style="background:linear-gradient(135deg,#F5F3FF 0%,#EDE9FE 100%);border:2px solid #DDD6FE;border-radius:12px;padding:14px 12px;cursor:pointer;transition:all var(--transition-base);text-align:left;">
-                        <div style="font-size:24px;margin-bottom:4px;">🏷️</div>
-                        <div style="font-size:13px;font-weight:800;color:#7C3AED;line-height:1.2;">Products</div>
-                        <div style="font-size:10px;color:#6D28D9;margin-top:2px;opacity:0.8;">Manage catalog</div>
+                    <button type="button" class="qa-btn qa-purple" onclick="showInventoryManager()" aria-keyshortcuts="P" title="Products (P)">
+                        <span class="kbd-hint" aria-hidden="true">P</span>
+                        <div class="qa-icon" aria-hidden="true">🏷️</div>
+                        <div class="qa-label">Products</div>
+                        <div class="qa-sub">Manage catalog</div>
                     </button>
                 </div>
             </div>
@@ -42854,6 +42988,130 @@ OUTPUT — return JSON only, no markdown:
 
         </div>
     </div>
+
+    <script>
+    // ============================================================
+    // v104 — KEYBOARD SHORTCUTS (desktop / tablets with a keyboard)
+    // Single keys, Gmail-style, so they never clash with browser shortcuts
+    // (Ctrl+R reload, Ctrl+P print, Ctrl+N new window are left alone).
+    // Shortcuts only fire when the relevant screen is actually on top and the
+    // user isn't typing, so they can't trigger anything behind a modal.
+    // ============================================================
+    (function () {
+        var SHORTCUTS = {
+            home: [
+                { key: 'c', label: 'Start Count',     run: function () { showCountSession(); } },
+                { key: 'i', label: 'Upload Invoice',  run: function () { showInvoiceManager('upload'); } },
+                { key: 'r', label: 'Reports',         run: function () { showMyReports(); } },
+                { key: 'p', label: 'Products',        run: function () { showInventoryManager(); } }
+            ],
+            count: [
+                { key: '/', label: 'Search products', run: function () { showSearch(); } }
+            ]
+        };
+
+        function isTyping(t) {
+            if (!t || t === document.body) return false;
+            if (t.isContentEditable) return true;
+            var tag = t.tagName;
+            if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+            if (tag === 'INPUT') {
+                var type = (t.type || 'text').toLowerCase();
+                return ['button', 'checkbox', 'radio', 'submit', 'reset', 'range', 'color', 'file'].indexOf(type) === -1;
+            }
+            return false;
+        }
+
+        // True when `el` is rendered and is the topmost thing at the middle of
+        // its on-screen area — i.e. nothing (modal, full-page screen) covers it.
+        function isOnTop(el) {
+            if (!el) return false;
+            var r = el.getBoundingClientRect();
+            var left = Math.max(r.left, 0), right = Math.min(r.right, window.innerWidth);
+            var top = Math.max(r.top, 0), bottom = Math.min(r.bottom, window.innerHeight);
+            if (right - left < 2 || bottom - top < 2) return false;
+            var hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+            return !!hit && el.contains(hit);
+        }
+
+        function anyModalOpen() {
+            return !!document.querySelector('.modal.active') || !!document.getElementById('kbdHelpOverlay');
+        }
+
+        function context() {
+            if (anyModalOpen()) return null;
+            if (isOnTop(document.getElementById('dashboardPage'))) return 'home';
+            if (isOnTop(document.getElementById('countingContent'))) return 'count';
+            return null;
+        }
+
+        function closeHelp() {
+            var o = document.getElementById('kbdHelpOverlay');
+            if (!o) return;
+            o.remove();
+            if (closeHelp._prev && closeHelp._prev.focus) { try { closeHelp._prev.focus(); } catch (e) {} }
+        }
+
+        function openHelp() {
+            if (document.getElementById('kbdHelpOverlay')) return;
+            closeHelp._prev = document.activeElement;
+            var o = document.createElement('div');
+            o.id = 'kbdHelpOverlay';
+            o.setAttribute('role', 'dialog');
+            o.setAttribute('aria-modal', 'true');
+            o.setAttribute('aria-labelledby', 'kbdHelpTitle');
+            var rows = function (list) {
+                return list.map(function (s) {
+                    return '<div class="kbd-row"><span>' + s.label + '</span><kbd>' + s.key.toUpperCase() + '</kbd></div>';
+                }).join('');
+            };
+            o.innerHTML =
+                '<div class="kbd-card">' +
+                  '<h3 id="kbdHelpTitle">⌨️ Keyboard shortcuts</h3>' +
+                  '<div class="kbd-group">Home screen</div>' + rows(SHORTCUTS.home) +
+                  '<div class="kbd-group">While counting</div>' + rows(SHORTCUTS.count) +
+                  '<div class="kbd-group">Anywhere</div>' +
+                  '<div class="kbd-row"><span>Show this help</span><kbd>?</kbd></div>' +
+                  '<button type="button" class="kbd-close">Got it</button>' +
+                '</div>';
+            o.addEventListener('click', function (e) {
+                if (e.target === o || e.target.classList.contains('kbd-close')) closeHelp();
+            });
+            document.body.appendChild(o);
+            o.querySelector('.kbd-close').focus();
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.defaultPrevented || e.isComposing || e.repeat) return;
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+            if (document.getElementById('kbdHelpOverlay')) {
+                if (e.key === 'Escape' || e.key === '?') { e.preventDefault(); closeHelp(); }
+                return;
+            }
+            if (isTyping(e.target)) return;
+
+            if (e.key === '?') {
+                // Only once signed in and the app is showing
+                var main = document.getElementById('mainApp');
+                if (main && main.getClientRects().length) {
+                    e.preventDefault(); openHelp();
+                }
+                return;
+            }
+
+            var ctx = context();
+            if (!ctx) return;
+            var key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+            var match = SHORTCUTS[ctx].filter(function (s) { return s.key === key; })[0];
+            if (!match) return;
+            e.preventDefault();
+            try { match.run(); } catch (err) { console.error('[shortcuts]', err); }
+        });
+
+        window.showKeyboardShortcuts = openHelp;
+    })();
+    </script>
 
 </body>
 </html>
