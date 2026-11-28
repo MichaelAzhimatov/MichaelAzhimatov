@@ -28,34 +28,128 @@
     <title>Inventory Tracker</title>
 
     <style>
+        /* ============================================================
+           NEVER86 BAR INVENTORY - ENHANCED UI SYSTEM v103
+           Modern, polished design with smooth interactions
+        ============================================================ */
+
         :root {
+            /* ── Core Colors ── */
             --ui-dark: #2F2F31;
             --ui-dark-2: #444446;
             --ui-gray: #6E6E73;
             --ui-border: #E5E5E7;
             --ui-bg: #F5F5F7;
             --ui-card: #FFFFFF;
+
+            /* ── Status Colors ── */
             --ui-green: #16A34A;
             --ui-green-bg: #DCFCE7;
+            --ui-green-hover: #15803D;
             --ui-red: #DC2626;
             --ui-red-bg: #FEE2E2;
+            --ui-red-hover: #B91C1C;
             --ui-blue: #3B82F6;
             --ui-blue-bg: #EAF2FF;
+            --ui-blue-hover: #2563EB;
+            --ui-pink: #EC4899;
+            --ui-pink-bg: #FCE7F3;
+
+            /* ── Shadows ── */
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+
+            /* ── Transitions ── */
+            --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+
+            /* ── Border Radius ── */
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+            --radius-xl: 18px;
         }
 
-        /* Saved-report fast lane actions */
-        #srfActionRow button { min-height: 48px; }
+        /* ── Global Enhancements ── */
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button, a, [onclick] {
+            transition: all var(--transition-base);
+            cursor: pointer;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        /* Better focus states for accessibility */
+        button:focus-visible,
+        input:focus-visible,
+        select:focus-visible,
+        textarea:focus-visible {
+            outline: 2px solid var(--ui-green);
+            outline-offset: 2px;
+        }
+
+        /* ── Smooth Loading States ── */
+        @keyframes shimmer {
+            0% { background-position: -1000px 0; }
+            100% { background-position: 1000px 0; }
+        }
+
+        .loading-skeleton {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 1000px 100%;
+            animation: shimmer 2s infinite linear;
+        }
+
+        /* ── Enhanced Buttons ── */
+        .btn-enhanced {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-enhanced::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn-enhanced:active::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        /* ── Saved-report fast lane actions ── */
+        #srfActionRow button {
+            min-height: 48px;
+            transition: all var(--transition-base);
+        }
+
+        #srfActionRow button:hover {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-md);
+        }
+
         @media (max-width: 640px) {
             #srfActionRow { grid-template-columns: 1fr; }
         }
 
-        /* ── Reports mobile — card layout ─────────────────────────────
-           On phones (≤640px), each report row emits as a card via the
-           mobile-specific renderer. This CSS complements the JS by
-           (a) hiding the table header and (b) forcing outer/inner
-           wrappers to full width so nothing scrolls horizontally.
-           Applies to BOTH pipelines: _srd (saved reports) and _rb
-           (fresh canned reports).
+        /* ── Reports Mobile — Card Layout ──
+           Responsive card layout for phones (≤640px).
+           Applies to all report pipelines: _srd, _rb, _cd
         */
         @media (max-width: 640px) {
             /* Saved-report pipeline (_srd*) */
@@ -72,6 +166,7 @@
             [id^="srd"][id$="h"] {
                 display: none !important;
             }
+
             /* Fresh-report pipeline (_rb*) */
             ._rbFrame {
                 max-width: 100% !important;
@@ -86,6 +181,7 @@
             [id$="_hdr"] {
                 display: none !important;
             }
+
             /* Count Detail pipeline (_cd*) */
             ._cdFrame {
                 max-width: 100% !important;
@@ -97,16 +193,11 @@
             ._cdScroll {
                 overflow-x: hidden !important;
             }
-            /* _cdHdrId pattern: {_cdId}h — same suffix pattern as srd */
             [id^="cd"][id$="h"] {
                 display: none !important;
             }
-            /* ── Count History mobile refinement ─────────────────────
-               Rows already use flex-wrap on the meta line. On narrow
-               screens we (a) let the type badge sit on its own line if
-               the date is long, and (b) style the meta bits with more
-               breathing room so 4 items don't crash together.
-            */
+
+            /* Count History mobile refinement */
             ._chRow > div:last-child > div:first-child {
                 flex-wrap: wrap !important;
                 gap: 6px !important;
@@ -115,25 +206,125 @@
                 row-gap: 4px !important;
                 column-gap: 10px !important;
             }
-            /* Give the tap-to-view hint some breathing room */
             ._chRow > div:last-child > div:last-child[style*="Tap to view"] {
                 margin-top: 8px !important;
             }
         }
 
-        /* Count session green -> light green, counts -> pink */
-        #countingContent .stat-number { color:#EC4899; }
+        /* ── Count Session Theme ── */
+        #countingContent .stat-number {
+            color: var(--ui-pink);
+            font-weight: 700;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+
         #countingContent #zoneSelector {
             background: linear-gradient(135deg, #DCFCE7 0%, #BBF7D0 100%) !important;
-            color:#16A34A !important;
-            border:1.5px solid #BBF7D0 !important;
+            color: var(--ui-green) !important;
+            border: 1.5px solid #BBF7D0 !important;
+            box-shadow: var(--shadow-sm);
+            transition: all var(--transition-base);
         }
-        #countingContent #zoneSelector #currentZoneName { color:#16A34A; }
+
+        #countingContent #zoneSelector:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-1px);
+        }
+
+        #countingContent #zoneSelector #currentZoneName {
+            color: var(--ui-green);
+            font-weight: 700;
+        }
+
         #countBottomBar .btn-primary,
         #countingContent .btn-primary {
-            background:#DCFCE7 !important;
-            color:#16A34A !important;
-            border:2px solid #BBF7D0 !important;
+            background: #DCFCE7 !important;
+            color: var(--ui-green) !important;
+            border: 2px solid #BBF7D0 !important;
+            box-shadow: var(--shadow-sm);
+            transition: all var(--transition-base);
+        }
+
+        #countBottomBar .btn-primary:hover,
+        #countingContent .btn-primary:hover {
+            background: #BBF7D0 !important;
+            box-shadow: var(--shadow-md);
+            transform: translateY(-1px);
+        }
+
+        /* ── Improved Card Shadows ── */
+        [style*="box-shadow: 0 1px"],
+        [style*="box-shadow:0 1px"] {
+            transition: box-shadow var(--transition-base), transform var(--transition-base);
+        }
+
+        /* ── Smooth Page Transitions ── */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ── Better Input Styles ── */
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        input[type="number"],
+        input[type="search"],
+        input[type="date"],
+        select,
+        textarea {
+            transition: border-color var(--transition-base), box-shadow var(--transition-base);
+        }
+
+        input[type="text"]:focus,
+        input[type="email"]:focus,
+        input[type="password"]:focus,
+        input[type="number"]:focus,
+        input[type="search"]:focus,
+        input[type="date"]:focus,
+        select:focus,
+        textarea:focus {
+            border-color: var(--ui-green);
+            box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.1);
+        }
+
+        /* ── Loading Spinner Enhancement ── */
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .spinner {
+            animation: spin 1s linear infinite;
+        }
+
+        /* ── Toast/Alert Improvements ── */
+        .toast-success {
+            background: var(--ui-green-bg);
+            color: var(--ui-green);
+            border-left: 4px solid var(--ui-green);
+        }
+
+        .toast-error {
+            background: var(--ui-red-bg);
+            color: var(--ui-red);
+            border-left: 4px solid var(--ui-red);
+        }
+
+        .toast-info {
+            background: var(--ui-blue-bg);
+            color: var(--ui-blue);
+            border-left: 4px solid var(--ui-blue);
         }
 
     </style>
